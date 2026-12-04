@@ -64,21 +64,40 @@ async function load() {
   $('copyScript').onclick = () => navigator.clipboard.writeText($('script').textContent);
 }
 
+async function showWallet(address) {
+  $('walletStatus').textContent = 'Reading wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ' from Solana…';
+  let w;
+  try {
+    const res = await fetch('/api/wallet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) });
+    w = await res.json();
+    if (!res.ok || w.error) { $('walletStatus').textContent = w.error || 'Wallet lookup failed — please try again.'; return; }
+  } catch (e) {
+    $('walletStatus').textContent = 'Wallet lookup failed: ' + (e.message || e);
+    return;
+  }
+  $('walletStatus').textContent = 'Showing wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ' — read live from Solana.';
+  $('personal').hidden = false;
+  $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
+    (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
+}
+
 $('walletBtn').onclick = async () => {
   const provider = (window.solana && (window.solana.isPhantom || window.solana.isSolflare)) ? window.solana : (window.solflare || null);
-  if (!provider) { $('walletStatus').textContent = 'No Solana wallet found in this browser — install Phantom or Solflare to personalise.'; return; }
+  if (!provider) { $('walletStatus').textContent = 'No Solana wallet found in this browser — install Phantom or Solflare, or paste any address above instead.'; return; }
   try {
     const { publicKey } = await provider.connect();
-    $('walletStatus').textContent = 'Connected: ' + publicKey.toString().slice(0, 6) + '…' + publicKey.toString().slice(-4);
-    const res = await fetch('/api/wallet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: publicKey.toString() }) });
-    const w = await res.json();
-    if (!res.ok || w.error) { $('walletStatus').textContent = w.error || 'Wallet lookup failed — please try again.'; return; }
-    $('personal').hidden = false;
-    $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
-      (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
+    await showWallet(publicKey.toString());
   } catch (e) {
     $('walletStatus').textContent = 'Wallet connection failed: ' + (e.message || e);
   }
 };
+
+// Paste-any-address: the no-extension path — also how judges without a
+// wallet extension (and the demo video) exercise the wallet feature.
+$('addrBtn').onclick = () => {
+  const a = $('addrInput').value.trim();
+  if (a) showWallet(a);
+};
+$('addrInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addrBtn').click(); });
 
 load();
