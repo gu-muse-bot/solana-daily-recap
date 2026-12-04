@@ -1,0 +1,1 @@
+{"description":"Daily Solana market recap generated from live CoinGecko data — Long Tail hackathon, Analytics track","engines":{"node":">=18"},"name":"solana-daily-recap","scripts":{"dev":"node server.js","start":"node server.js"},"version":"0.1.0"}
