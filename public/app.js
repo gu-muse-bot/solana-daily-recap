@@ -2,12 +2,13 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (n) => (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%';
 const usd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + Number(n).toFixed(2);
 
 function coinRows(coins) {
   return '<tr><th>Coin</th><th>Price</th><th>24h</th><th>Volume</th></tr>' + coins.map((c) =>
-    `<tr><td>${c.name} (${c.symbol.toUpperCase()})</td><td>$${c.current_price}</td><td>${pct(c.price_change_percentage_24h)}</td><td>${usd(c.total_volume)}</td></tr>`).join('');
+    `<tr><td>${esc(c.name)} (${esc(c.symbol.toUpperCase())})</td><td>$${c.current_price}</td><td>${pct(c.price_change_percentage_24h)}</td><td>${usd(c.total_volume)}</td></tr>`).join('');
 }
 
 function buildThread(d) {
@@ -33,18 +34,18 @@ async function load() {
   const d = await res.json();
   $('generatedAt').textContent = 'Generated ' + new Date(d.generated_at).toLocaleString() + ' · Data by CoinGecko API';
   $('insightList').innerHTML = d.insights.map((ins) =>
-    `<article><h3>${ins.title}</h3><p>${ins.text}</p></article>`).join('');
+    `<article><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p></article>`).join('');
   const g = d.global || {};
   $('global').innerHTML = `<p>Total market cap: ${usd(g.total_market_cap && g.total_market_cap.usd || 0)} · 24h volume: ${usd(g.total_volume && g.total_volume.usd || 0)} · BTC dominance: ${g.market_cap_percentage && g.market_cap_percentage.btc ? g.market_cap_percentage.btc.toFixed(1) + '%' : '—'}</p>`;
   const sorted = [...d.markets].sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
   $('gainers').innerHTML = coinRows(sorted.slice(0, 5));
   $('losers').innerHTML = coinRows(sorted.slice(-5).reverse());
   $('trending').innerHTML = (d.trending_solana || []).map((t) =>
-    `<p><strong>${t.name} (${(t.symbol || '').toUpperCase()})</strong> — trending in the Solana ecosystem now</p>`).join('')
+    `<p><strong>${esc(t.name)} (${esc((t.symbol || '').toUpperCase())})</strong> — trending in the Solana ecosystem now</p>`).join('')
     || '<p>No Solana-ecosystem coin is in the global trending list right now.</p>';
   $('pools').innerHTML = (d.pools || []).map((p) => {
     const a = p.attributes || {};
-    return `<p><strong>${a.name || 'Pool'}</strong> — ${a.price_change_percentage && a.price_change_percentage.h24 != null ? pct(a.price_change_percentage.h24) : '—'} · 24h volume ${usd(Number(a.volume_usd && a.volume_usd.h24) || 0)}</p>`;
+    return `<p><strong>${esc(a.name || 'Pool')}</strong> — ${a.price_change_percentage && a.price_change_percentage.h24 != null ? pct(a.price_change_percentage.h24) : '—'} · 24h volume ${usd(Number(a.volume_usd && a.volume_usd.h24) || 0)}</p>`;
   }).join('') || '<p>No pool data right now.</p>';
   $('thread').textContent = buildThread(d);
   $('script').textContent = buildScript(d);
@@ -62,7 +63,7 @@ $('walletBtn').onclick = async () => {
     const w = await res.json();
     $('personal').hidden = false;
     $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
-      (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? h.mint.slice(0, 8) + '… (unmapped mint)' : h.name + ' (' + h.symbol + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
+      (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
   } catch (e) {
     $('walletStatus').textContent = 'Wallet connection failed: ' + (e.message || e);
   }
