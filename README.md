@@ -43,6 +43,10 @@ Insights are **not written by hand**: `lib/insights.js` is a deterministic rule 
 
 **Trending filter:** `/search/trending` is global across all chains, so the proxy keeps only coins whose CoinGecko id appears in the Solana-ecosystem markets list. If none qualify, the page says so instead of showing other chains' coins.
 
+**Tradable filter (`lib/filters.js`):** the movers tables and every insight rule run on a filtered subset of the category. Excluded: stablecoins and tokenised treasury/yield funds (price is a peg or a NAV, not a market signal), wrapped copies of other chains' assets (wrapped BTC and friends — their move is just BTC's move), and liquid staking tokens (jitoSOL, jupSOL… — their price is SOL's price repeated). On 2026-12-04 this removed 35 of the category's top 50. Wording follows the data: these are *coins in CoinGecko's Solana Ecosystem category*, not "Solana-native" coins — the category includes bridged and multi-chain assets.
+
+**Contradiction guard:** when the total market moves hard one way (|24h market-cap change| ≥ 3%) but Solana Ecosystem breadth moves the other way, the context and breadth rules merge into a single insight ("Solana is holding up while the market sells off") instead of two insights that read as arguing with each other.
+
 **Cache — results are kept 1–5 minutes, in two layers:** (1) in-memory per endpoint — pools 1 min, markets 2 min, global / trending / 7-day volume 5 min; (2) on Vercel the recap response also carries `Cache-Control: s-maxage` headers, so the edge keeps serving it between serverless cold starts. This keeps the app inside the Analyst plan's 500 RPM and makes repeat visits fast.
 
 ## The three outputs
