@@ -4,11 +4,22 @@
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (n) => (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%';
-const usd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : '$' + Number(n).toFixed(2);
+// Same money format as the insight engine (lib/insights.js): compact from
+// $75K up ($87.3K, $152.1K), comma-grouped whole dollars below ($50,083).
+const usd = (n) => {
+  const a = Math.abs(n);
+  if (a >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
+  if (a >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+  if (a >= 75_000) return '$' + (n / 1e3).toFixed(1) + 'K';
+  if (a >= 1_000) return '$' + Math.round(n).toLocaleString('en-US');
+  return '$' + Number(n).toFixed(2);
+};
+const price = (n) => (n >= 1 ? '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '$' + n);
 
 function coinRows(coins) {
   return '<tr><th>Coin</th><th>Price</th><th>24h</th><th>Volume</th></tr>' + coins.map((c) =>
-    `<tr><td>${esc(c.name)} (${esc(c.symbol.toUpperCase())})</td><td>$${c.current_price}</td><td>${pct(c.price_change_percentage_24h)}</td><td>${usd(c.total_volume)}</td></tr>`).join('');
+    `<tr><td>${esc(c.name)} (${esc(c.symbol.toUpperCase())})</td><td>${price(c.current_price)}</td><td>${pct(c.price_change_percentage_24h)}</td><td>${usd(c.total_volume)}</td></tr>`).join('');
 }
 
 function buildThread(d) {
@@ -46,7 +57,7 @@ async function load() {
   $('pools').innerHTML = (d.pools || []).map((p) => {
     const a = p.attributes || {};
     return `<p><strong>${esc(a.name || 'Pool')}</strong> — ${a.price_change_percentage && a.price_change_percentage.h24 != null ? pct(a.price_change_percentage.h24) : '—'} · 24h volume ${usd(Number(a.volume_usd && a.volume_usd.h24) || 0)}</p>`;
-  }).join('') || '<p>No pool data right now.</p>';
+  }).join('') || '<p>No Solana pool cleared $1M in 24h volume in the trending list right now.</p>';
   $('thread').textContent = buildThread(d);
   $('script').textContent = buildScript(d);
   $('copyThread').onclick = () => navigator.clipboard.writeText($('thread').textContent);
