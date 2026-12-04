@@ -1,4 +1,4 @@
-**Live app:** _TODO — paste the Vercel URL here as the first line the moment it deploys. Judges: the live app is the fastest way in, no install needed._
+**Live app:** https://solana-daily-recap-two.vercel.app — Judges: the live app is the fastest way in, no install needed.
 
 # Solana Daily Recap
 
