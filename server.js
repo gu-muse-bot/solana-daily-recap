@@ -1,6 +1,14 @@
 // Local dev server only — mirrors the Vercel routes. Not used in production.
 // Usage: COINGECKO_API_KEY=... node server.js  (key from env, never in a file)
 'use strict';
+// Load .env for local dev (no dependency): KEY=VALUE per line, real
+// environment variables take precedence. On Vercel this file is not used.
+try {
+  for (const line of require('fs').readFileSync(require('path').join(__dirname, '.env'), 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+} catch { /* no .env file — rely on real env vars */ }
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
