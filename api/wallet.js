@@ -4,7 +4,7 @@
 // reported as unknown, never guessed. No signing, no private key involved.
 'use strict';
 
-const { walletHoldings, mapMintsToCoins, isValidSolanaAddress } = require('../lib/solana');
+const { walletHoldings, mapMintsToCoins, isValidSolanaAddress, WSOL_MINT } = require('../lib/solana');
 const { cgConfig } = require('../lib/coingecko');
 
 module.exports = async (req, res) => {
@@ -26,7 +26,13 @@ module.exports = async (req, res) => {
       const m = mapped[h.mint] || { mint: h.mint, unknown: true };
       const value = m.price_usd != null ? h.amount * m.price_usd : null;
       if (value != null) totalValue += value;
-      return { ...m, amount: h.amount, value_usd: value };
+      const item = { ...m, amount: h.amount, value_usd: value };
+      // Native SOL rides on the wrapped-SOL mint for pricing, but the row
+      // must read "SOL" — "Wrapped SOL" twice (native + a wSOL account)
+      // made the list look duplicated. Holdings are already aggregated
+      // by mint, so this is the single SOL row.
+      if (h.mint === WSOL_MINT && h.native_sol) { item.name = 'SOL'; item.symbol = 'SOL'; }
+      return item;
     }).sort((a, b) => (b.value_usd || 0) - (a.value_usd || 0));
     return res.status(200).json({ address, generated_at: new Date().toISOString(), total_value_usd: totalValue, holdings: items, pricing_requires_paid_key: !cfg.isPro });
   } catch (err) {
