@@ -4,7 +4,7 @@
 // reported as unknown, never guessed. No signing, no private key involved.
 'use strict';
 
-const { walletHoldings, mapMintsToCoins } = require('../lib/solana');
+const { walletHoldings, mapMintsToCoins, isValidSolanaAddress } = require('../lib/solana');
 const { cgConfig } = require('../lib/coingecko');
 
 module.exports = async (req, res) => {
@@ -13,8 +13,10 @@ module.exports = async (req, res) => {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   const address = body && body.address;
-  if (!address || typeof address !== 'string' || address.length < 32) {
-    return res.status(400).json({ error: 'A valid Solana wallet address is required' });
+  // Format check first, before any network call: a malformed address gets
+  // one plain message, never an upstream RPC error.
+  if (!isValidSolanaAddress(address)) {
+    return res.status(400).json({ error: 'Invalid wallet address' });
   }
   try {
     const holdings = await walletHoldings(address);
@@ -28,6 +30,9 @@ module.exports = async (req, res) => {
     }).sort((a, b) => (b.value_usd || 0) - (a.value_usd || 0));
     return res.status(200).json({ address, generated_at: new Date().toISOString(), total_value_usd: totalValue, holdings: items, pricing_requires_paid_key: !cfg.isPro });
   } catch (err) {
-    return res.status(502).json({ error: 'Solana lookup failed', detail: String(err.message || err) });
+    // Upstream detail (which RPC endpoint failed, status codes) stays in
+    // the server log only — the user just needs a plain retry message.
+    console.error('wallet lookup failed:', err && err.message || err);
+    return res.status(502).json({ error: 'Could not read this wallet right now. Please try again.' });
   }
 };
