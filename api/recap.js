@@ -10,6 +10,7 @@
 
 const { buildInsights } = require('../lib/insights');
 const { cgConfig, cgFetch } = require('../lib/coingecko');
+const { isTradable } = require('../lib/filters');
 
 const TTL = { markets: 120_000, global: 300_000, trending: 300_000, pools: 60_000, vol7d: 300_000 };
 const cache = new Map(); // key -> { at, data }
@@ -69,24 +70,35 @@ module.exports = async (req, res) => {
       cached('trending', TTL.trending, () => cgFetch('/search/trending', cfg)).then((r) => r.data).catch(() => null),
       cached('pools', TTL.pools, geckoTerminalPools).then((r) => r.data).catch(() => []),
     ]);
+    // Tradability filter: the ecosystem category includes stablecoins,
+    // tokenised treasury funds and wrapped BTC copies. They are not
+    // Solana market movers, so the tables and every insight rule run on
+    // the tradable subset only (see lib/filters.js).
+    const rawMarkets = markets.data || [];
+    const tradable = rawMarkets.filter(isTradable);
+    const filteredOut = rawMarkets.length - tradable.length;
     // Trending, filtered to Solana: /search/trending is global (all chains),
     // so keep only coins that are in the Solana-ecosystem markets list.
-    const solanaIds = new Set((markets.data || []).map((c) => c.id));
+    const solanaIds = new Set(rawMarkets.map((c) => c.id));
     const trendingSolana = ((trending && trending.coins) || [])
       .map((c) => c.item)
       .filter((item) => solanaIds.has(item.id))
       .slice(0, 5);
-    const vol7d = await volumeVs7d(markets.data || [], cfg);
+    // Pools under $1M of 24h volume are noise next to the multi-million
+    // pools below them — drop them from the list and from Rule 4 alike.
+    const bigPools = (pools || []).filter((p) => Number(p.attributes && p.attributes.volume_usd && p.attributes.volume_usd.h24) >= 1e6);
+    const vol7d = await volumeVs7d(tradable, cfg);
     const data = {
       generated_at: new Date().toISOString(),
       key_mode: cfg.mode,
       global: global && global.data ? global.data : null,
-      markets: markets.data,
+      markets: tradable,
+      filtered_out: filteredOut,
       trending_solana: trendingSolana,
-      pools,
+      pools: bigPools,
       cache: { markets: markets.cached },
     };
-    data.insights = buildInsights({ markets: data.markets, pools: data.pools, vol7d });
+    data.insights = buildInsights({ markets: data.markets, pools: data.pools, vol7d, global: data.global });
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=240');
     res.setHeader('Content-Type', 'application/json');
     return res.status(200).json(data);
