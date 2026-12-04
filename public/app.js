@@ -16,6 +16,8 @@ const usd = (n) => {
   return '$' + Number(n).toFixed(2);
 };
 const price = (n) => (n >= 1 ? '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '$' + n);
+// Token amounts: 563.95 and 940,800 — never 563.953567918.
+const amt = (n) => (n >= 1 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(n));
 
 function coinRows(coins) {
   return '<tr><th>Coin</th><th>Price</th><th>24h</th><th>Volume</th></tr>' + coins.map((c) =>
@@ -78,7 +80,7 @@ async function showWallet(address) {
   $('walletStatus').textContent = 'Showing wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ' — read live from Solana.';
   $('personal').hidden = false;
   $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
-    (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
+    (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${amt(h.amount)} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
 }
 
 $('walletBtn').onclick = async () => {
