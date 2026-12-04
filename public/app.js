@@ -72,6 +72,7 @@ $('walletBtn').onclick = async () => {
     $('walletStatus').textContent = 'Connected: ' + publicKey.toString().slice(0, 6) + '…' + publicKey.toString().slice(-4);
     const res = await fetch('/api/wallet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: publicKey.toString() }) });
     const w = await res.json();
+    if (!res.ok || w.error) { $('walletStatus').textContent = w.error || 'Wallet lookup failed — please try again.'; return; }
     $('personal').hidden = false;
     $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
       (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${h.amount} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
