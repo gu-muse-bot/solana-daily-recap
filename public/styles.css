@@ -186,3 +186,22 @@ footer p { margin: 4px 0; }
   .stat { display: flex; align-items: baseline; justify-content: space-between; }
   .stat .value { font-size: 20px; }
 }
+
+/* Coin Insights context inside an insight card */
+.ctx { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #9945FF; background: rgba(153, 69, 255, 0.08); border-radius: 8px; }
+.ctx p { margin: 2px 0; font-size: 0.86rem; }
+.ctx-label { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: #b79aff; font-weight: 700; }
+.ctx-title { font-weight: 700; color: var(--text, #E8EAF2); }
+
+/* 7-day chart card */
+.chart-card { margin-top: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.03); }
+.chart-card h3 { margin: 0; font-size: 1rem; }
+.chart { width: 100%; height: 90px; display: block; margin-top: 8px; }
+.chart-range { margin: 6px 0 0; font-size: 0.8rem; color: #9AA3B8; }
+
+/* Vs-yesterday line under the snapshot stats */
+.vsy { margin: 10px 2px 0; font-size: 0.9rem; color: #9AA3B8; }
+
+/* Video export row */
+.video-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.video-row .status { margin: 0; font-size: 0.85rem; color: #9AA3B8; }
