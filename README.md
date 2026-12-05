@@ -1,10 +1,11 @@
-**Live app:** https://solana-daily-recap-two.vercel.app — Judges: the live app is the fastest way in, no install needed.
+**Live app:** https://solana-daily-recap-two.vercel.app
+**Demo video:** https://www.youtube.com/watch?v=GNw09smN150
 
 # Solana Daily Recap
 
-One page, one day of Solana: a daily market recap generated from live data — a written summary, a ready-to-post X thread, and a 60-second video script. Built for the **Long Tail hackathon** (Superteam Earn × CoinGecko API), track **Analytics, Data & Media**.
+Solana Daily Recap is for creators, traders and community managers who need the day's Solana story without reading fifty charts. It turns one day of live market data into a short written recap, a ready-to-post X thread and a timed 60-second video script. The writing is done by a deterministic rule engine, not an LLM: the same data always produces the same recap, every number in the text can be traced to the tables on the page, and nothing is invented on a slow news day. Built for the **Long Tail hackathon** (Superteam Earn × CoinGecko API), track **Analytics, Data & Media**.
 
-[Data by CoinGecko API](https://docs.coingecko.com)
+Data provided by [CoinGecko](https://www.coingecko.com) · Powered by [CoinGecko API](https://www.coingecko.com/en/api) · On-chain pool data provided by [GeckoTerminal](https://www.geckoterminal.com)
 
 ## Screenshots
 
@@ -53,9 +54,9 @@ Insights are **not written by hand**: `lib/insights.js` is a deterministic rule 
 
 **Trending filter:** `/search/trending` is global across all chains, so the proxy keeps only coins whose CoinGecko id appears in the Solana-ecosystem markets list. If none qualify, the page says so instead of showing other chains' coins.
 
-**Tradable filter (`lib/filters.js`):** the movers tables and every insight rule run on a filtered subset of the category. Excluded: stablecoins and tokenised treasury/yield funds (price is a peg or a NAV, not a market signal), gold-pegged tokens (PAX Gold, Tether Gold — their move is just gold's move), wrapped copies of other chains' assets (wrapped BTC and friends — their move is just BTC's move), and liquid staking tokens (jitoSOL, jupSOL… — their price is SOL's price repeated). On 2026-12-04 this removed 35 of the category's top 50. Wording follows the data: these are *coins in CoinGecko's Solana Ecosystem category*, not "Solana-native" coins — the category includes bridged and multi-chain assets.
+**Tradable filter (`lib/filters.js`):** the movers tables and every insight rule run on a filtered subset of the category. Stablecoins, yield funds, gold-pegged tokens, wrapped copies of other chains' assets and liquid staking tokens are excluded, because their prices are pegs or copies of another asset rather than market signals.
 
-**Contradiction guard:** when the total market moves hard one way (|24h market-cap change| ≥ 3%) but Solana Ecosystem breadth moves the other way, the context and breadth rules merge into a single insight ("Solana is holding up while the market sells off") instead of two insights that read as arguing with each other.
+**Contradiction guard:** when the total market moves hard one way but Solana Ecosystem breadth moves the other, the context and breadth rules merge into one insight ("Solana is holding up while the market sells off") instead of two that argue with each other.
 
 **Cache — results are kept 1–5 minutes, in two layers:** (1) in-memory per endpoint — pools 1 min, markets 2 min, global / trending / 7-day volume 5 min; (2) on Vercel the recap response also carries `Cache-Control: s-maxage` headers, so the edge keeps serving it between serverless cold starts. This keeps the app inside the Analyst plan's 500 RPM and makes repeat visits fast.
 
@@ -77,19 +78,6 @@ Solana is not decoration — it personalises the recap:
 **RPC:** the default is the public endpoint `https://api.mainnet-beta.solana.com` (with public fallbacks), but for judging/production set a **private RPC** (e.g. a free Helius endpoint) as `SOLANA_RPC_URL` on Vercel, so a rate-limited public endpoint cannot block the demo.
 
 No signing and no private key is involved — only public on-chain reads.
-
-## Screenshots
-
-_TODO: add 2–4 screenshots/GIFs of the live app before submission._
-
-## Submission checklist
-
-- [ ] Live app URL on Vercel (paste it at the top of this README)
-- [ ] Public GitHub repo (this one)
-- [ ] Demo video ≤ 3 min (public link)
-- [ ] Screenshots above
-- [ ] Attribution "Data by CoinGecko API" on the page and in this README
-- [ ] **No API key anywhere in the repo — check the full commit history, not just current files.** CoinGecko keys start with the prefix `CG` + `-`, so: `git log -p --all | grep -E "CG[-]"` must print nothing. (The pattern is written as `CG[-]` on purpose: spelling it out in this README would make the scan match the README itself. Working-tree check: `git grep -E "CG[-]"` must also print nothing.)
 
 ## License
 
