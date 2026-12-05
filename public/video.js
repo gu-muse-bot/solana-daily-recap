@@ -625,13 +625,20 @@
     rec.start(1000);
     await started;
     const t0 = performance.now();
+    let last = -1;
     await new Promise((resolve) => {
       (function frame() {
         if (aborted) return resolve();
         const el = (performance.now() - t0) / 1000;
-        if (el >= DUR) { rec.stop(); return resolve(); }
-        drawFrame(ctx, d, el, scenes);
-        status.textContent = `Rendering video: ${Math.round(el / DUR * 100)}%. Keep this tab in front.`;
+        // Hold the closing frame for a short tail so a busy encoder can catch
+        // up before stopping; otherwise the last seconds can be cut off.
+        if (el >= DUR + 1.5) { rec.stop(); return resolve(); }
+        // Draw at most ~30 fps (the capture rate) to leave CPU for the encoder.
+        if (el - last >= 1 / 31) {
+          last = el;
+          drawFrame(ctx, d, Math.min(el, DUR - 0.001), scenes);
+          status.textContent = `Rendering video: ${Math.min(100, Math.round(el / DUR * 100))}%. Keep this tab in front.`;
+        }
         requestAnimationFrame(frame);
       })();
     });
