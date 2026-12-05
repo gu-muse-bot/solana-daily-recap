@@ -39,9 +39,9 @@ const INSIGHT_TAGS = {
 };
 
 function buildThread(d) {
-  const lines = ['🧵 Solana Daily Recap — ' + new Date(d.generated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), ''];
+  const lines = ['🧵 Solana Daily Recap, ' + new Date(d.generated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), ''];
   d.insights.slice(0, 3).forEach((ins, i) => lines.push(`${i + 1}/ ${ins.text}`, ''));
-  lines.push('Data by CoinGecko API · Full recap: ' + location.origin);
+  lines.push('Powered by CoinGecko API · Full recap: ' + location.origin);
   return lines.join('\n');
 }
 
@@ -59,7 +59,7 @@ async function load() {
   const res = await fetch('/api/recap');
   if (!res.ok) { $('insightList').innerHTML = '<p>Recap failed to load — please refresh.</p>'; return; }
   const d = await res.json();
-  $('generatedAt').textContent = 'Generated ' + new Date(d.generated_at).toLocaleString() + ' · Data by CoinGecko API';
+  $('generatedAt').innerHTML = 'Generated ' + esc(new Date(d.generated_at).toLocaleString()) + ' · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a>';
   $('insightList').innerHTML = d.insights.map((ins, i) =>
     `<article class="insight${i === 0 ? ' featured' : ''}"><span class="tag">${esc(INSIGHT_TAGS[ins.type] || 'Insight')}</span><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p></article>`).join('');
   const g = d.global || {};
@@ -75,11 +75,11 @@ async function load() {
   const ups = sorted.filter((c) => c.price_change_percentage_24h > 0);
   const downs = sorted.filter((c) => c.price_change_percentage_24h < 0);
   const gainNote = ups.length === 0
-    ? '<tr><td colspan="4" class="empty">No tracked coin is up in 24h — the whole category is red today.</td></tr>'
-    : ups.length < 5 ? `<tr><td colspan="4" class="empty">Only ${ups.length} of ${sorted.length} tracked coins are up today.</td></tr>` : '';
+    ? '<tr><td colspan="4" class="empty">No tracked coin is up in 24h. The whole category is red today.</td></tr>'
+    : ups.length < 5 ? `<tr><td colspan="4" class="empty">Only ${ups.length} of ${sorted.length} tracked coins ${ups.length === 1 ? 'is' : 'are'} up today.</td></tr>` : '';
   const loseNote = downs.length === 0
-    ? '<tr><td colspan="4" class="empty">No tracked coin is down in 24h — the whole category is green today.</td></tr>'
-    : downs.length < 5 ? `<tr><td colspan="4" class="empty">Only ${downs.length} of ${sorted.length} tracked coins are down today.</td></tr>` : '';
+    ? '<tr><td colspan="4" class="empty">No tracked coin is down in 24h. The whole category is green today.</td></tr>'
+    : downs.length < 5 ? `<tr><td colspan="4" class="empty">Only ${downs.length} of ${sorted.length} tracked coins ${downs.length === 1 ? 'is' : 'are'} down today.</td></tr>` : '';
   $('gainers').innerHTML = coinRows(ups.slice(0, 5), gainNote);
   $('losers').innerHTML = coinRows(downs.slice(-5).reverse(), loseNote);
   const sol = d.markets.find((c) => c.id === 'solana');
@@ -87,7 +87,7 @@ async function load() {
     $('global').innerHTML += `<div class="stat"><p class="label">SOL price</p><p class="value">${price(sol.current_price)}</p><p class="delta ${sol.price_change_percentage_24h >= 0 ? 'up-text' : 'down-text'}">${pct(sol.price_change_percentage_24h)} in 24h</p></div>`;
   }
   $('trending').innerHTML = (d.trending_solana || []).map((t) =>
-    `<div class="trend-row"><span class="coin-name">${esc(t.name)}</span> <span class="coin-sym">${esc((t.symbol || '').toUpperCase())}</span><span class="trend-note">— trending in the Solana ecosystem now</span></div>`).join('')
+    `<div class="trend-row"><span class="coin-name">${esc(t.name)}</span> <span class="coin-sym">${esc((t.symbol || '').toUpperCase())}</span><span class="trend-note">, trending in the Solana ecosystem now</span></div>`).join('')
     || '<p class="empty">No Solana-ecosystem coin is in the global trending list right now.</p>';
   $('pools').innerHTML = (d.pools || []).map((p) => {
     const a = p.attributes || {};
@@ -96,10 +96,10 @@ async function load() {
   }).join('') || '<p class="empty">No Solana pool cleared $1M in 24h volume in the trending list right now.</p>';
   $('thread').textContent = buildThread(d);
   $('script').textContent = buildScript(d);
-  // Copy with feedback in EVERY outcome. Some browsers/webviews block the
-  // async clipboard API outright (owner QA 2026-12-05) — fall back to the
-  // legacy textarea path, and if even that is blocked, say so on the button
-  // instead of failing silently.
+  // Copy with feedback in every outcome. Some browsers and webviews block
+  // the async clipboard API outright, so fall back to the legacy textarea
+  // path, and if even that is blocked, say so on the button instead of
+  // failing silently.
   const copyFeedback = (btn, text) => async () => {
     const old = btn.textContent;
     const done = (msg) => { btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 1800); };
@@ -129,7 +129,7 @@ async function showWallet(address) {
     $('walletStatus').textContent = 'Wallet lookup failed: ' + (e.message || e);
     return;
   }
-  $('walletStatus').textContent = 'Showing wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ' — read live from Solana.';
+  $('walletStatus').textContent = 'Showing wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ', read live from Solana.';
   $('personal').hidden = false;
   $('personal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p class="notice">Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints below are read live from Solana.</p>' : `<p class="portfolio-total">Portfolio value<strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
