@@ -39,11 +39,13 @@
     <section class="block" id="insights">
       <div class="block-head"><h2>Today's insights</h2><span class="block-note">Written by fixed rules from the numbers below</span></div>
       <div id="insightList" class="insight-grid"><p class="loading">Loading insights…</p></div>
+      <div id="chartCard" class="chart-card" hidden></div>
     </section>
 
     <section class="block" id="market">
       <div class="block-head"><h2>Market snapshot</h2></div>
       <div id="global" class="stat-grid"></div>
+      <p id="vsYesterday" class="vsy" hidden></p>
     </section>
 
     <div class="duo">
@@ -81,6 +83,10 @@
       <section class="block card">
         <div class="block-head"><h2>60-second video script</h2><button id="copyScript" class="btn-small">Copy script</button></div>
         <pre id="script" class="output"></pre>
+        <div class="video-row">
+          <button id="videoBtn" class="btn-small">Make 60s video</button>
+          <p class="status" id="videoStatus" role="status"></p>
+        </div>
       </section>
     </div>
   </main>
@@ -92,5 +98,6 @@
 
 </div>
 <script src="/app.js"></script>
+<script src="/video.js"></script>
 </body>
 </html>
