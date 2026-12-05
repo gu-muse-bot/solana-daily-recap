@@ -3,44 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Solana Daily Recap</title>
+<title>Solana Daily Recap — today's Solana market, written by rules</title>
+<meta name="description" content="One page, one day of Solana: rule-generated insights, movers, trending pools and any wallet's day — from live CoinGecko and Solana data.">
 <link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239945FF'/%3E%3Cstop offset='1' stop-color='%2314F195'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230B0E17'/%3E%3Cpath d='M9 21.5 13.5 17h9L18 21.5zM9 16.8 13.5 12.3h9L18 16.8zM9 12.1 13.5 7.6h9L18 12.1z' fill='url(%23g)'/%3E%3C/svg%3E">
 </head>
 <body>
-<header>
-  <h1>Solana Daily Recap</h1>
-  <p class="sub">One page, one day of Solana — generated from live data, not written by hand.</p>
-  <p class="meta" id="generatedAt">Loading…</p>
-  <button id="walletBtn">Connect wallet to personalise</button>
-  <div>
-    <input id="addrInput" type="text" size="52" placeholder="Or paste any Solana wallet address" aria-label="Solana wallet address">
-    <button id="addrBtn">View wallet</button>
-  </div>
-  <p class="meta">Read-only: the page only reads public balances — no signing, no private key, nothing to approve.</p>
-  <p class="meta" id="walletStatus"></p>
-</header>
+<div class="wrap">
 
-<main>
-  <section id="insights"><h2>Today's insights</h2><div id="insightList"><p>Loading insights…</p></div></section>
+  <header class="hero">
+    <div class="hero-main">
+      <p class="eyebrow">Long Tail · Analytics, Data &amp; Media</p>
+      <h1>Solana <span class="grad">Daily Recap</span></h1>
+      <p class="sub">One page, one day of Solana — generated from live data by fixed rules, not written by hand.</p>
+      <p class="meta" id="generatedAt">Loading…</p>
+      <div class="hero-points">
+        <span class="point">Up to 6 rule-generated insights</span>
+        <span class="point">Movers, trending coins &amp; pools</span>
+        <span class="point">Any wallet's day, read live</span>
+      </div>
+    </div>
+    <div class="wallet-panel">
+      <h2 class="panel-title">Your wallet today</h2>
+      <button id="walletBtn" class="btn-primary">Connect wallet to personalise</button>
+      <div class="paste-row">
+        <input id="addrInput" type="text" placeholder="Or paste any Solana wallet address" aria-label="Solana wallet address" autocomplete="off" spellcheck="false">
+        <button id="addrBtn" class="btn-ghost">View</button>
+      </div>
+      <p class="fineprint">Read-only: the page only reads public balances — no signing, no private key, nothing to approve.</p>
+      <p class="status" id="walletStatus" role="status"></p>
+    </div>
+  </header>
 
-  <section id="market"><h2>Market snapshot</h2><div id="global"></div></section>
+  <main>
+    <section class="block" id="insights">
+      <div class="block-head"><h2>Today's insights</h2><span class="block-note">Written by fixed rules from the numbers below</span></div>
+      <div id="insightList" class="insight-grid"><p class="loading">Loading insights…</p></div>
+    </section>
 
-  <section><h2>Top gainers</h2><table id="gainers"></table></section>
-  <section><h2>Top losers</h2><table id="losers"></table></section>
-  <section><h2>Trending Solana coins</h2><div id="trending"></div></section>
-  <section><h2>Trending pools on Solana</h2><div id="pools"></div></section>
+    <section class="block" id="market">
+      <div class="block-head"><h2>Market snapshot</h2></div>
+      <div id="global" class="stat-grid"></div>
+    </section>
 
-  <section id="personal" hidden><h2>Your wallet today</h2><div id="holdings"></div></section>
+    <div class="duo">
+      <section class="block card">
+        <div class="block-head"><h2>Top gainers</h2><span class="block-note">Solana Ecosystem category · tradable only</span></div>
+        <div class="table-scroll"><table id="gainers"></table></div>
+      </section>
+      <section class="block card">
+        <div class="block-head"><h2>Top losers</h2><span class="block-note">No stables, wrapped or staking copies</span></div>
+        <div class="table-scroll"><table id="losers"></table></div>
+      </section>
+    </div>
 
-  <section><h2>X thread — copy &amp; post</h2><pre id="thread"></pre><button id="copyThread">Copy thread</button></section>
+    <div class="duo">
+      <section class="block card">
+        <div class="block-head"><h2>Trending Solana coins</h2></div>
+        <div id="trending"></div>
+      </section>
+      <section class="block card">
+        <div class="block-head"><h2>Trending pools on Solana</h2><span class="block-note">via GeckoTerminal · $1M+ volume only</span></div>
+        <div id="pools"></div>
+      </section>
+    </div>
 
-  <section><h2>60-second video script</h2><pre id="script"></pre><button id="copyScript">Copy script</button></section>
-</main>
+    <section class="block card" id="personal" hidden>
+      <div class="block-head"><h2>Your wallet today</h2><span class="block-note">Read live from Solana via Helius RPC</span></div>
+      <div id="holdings"></div>
+    </section>
 
-<footer>
-  <p><a href="https://docs.coingecko.com">Data by CoinGecko API</a>. Solana data via Solana RPC and GeckoTerminal.</p>
-  <p>Insights are generated by fixed rules from the numbers on this page — the same data always produces the same recap.</p>
-</footer>
+    <div class="duo">
+      <section class="block card">
+        <div class="block-head"><h2>X thread</h2><button id="copyThread" class="btn-small">Copy thread</button></div>
+        <pre id="thread" class="output"></pre>
+      </section>
+      <section class="block card">
+        <div class="block-head"><h2>60-second video script</h2><button id="copyScript" class="btn-small">Copy script</button></div>
+        <pre id="script" class="output"></pre>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p><a href="https://docs.coingecko.com">Data by CoinGecko API</a> · Solana data via Solana RPC (Helius) and GeckoTerminal.</p>
+    <p>Insights are generated by fixed rules from the numbers on this page — the same data always produces the same recap. Stablecoins, wrapped assets and liquid staking tokens are excluded from the movers: their prices are pegs or copies of SOL, not market signals.</p>
+  </footer>
+
+</div>
 <script src="/app.js"></script>
 </body>
 </html>
