@@ -20,9 +20,23 @@ const price = (n) => (n >= 1 ? '$' + Number(n).toLocaleString('en-US', { maximum
 const amt = (n) => (n >= 1 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(n));
 
 function coinRows(coins) {
-  return '<tr><th>Coin</th><th>Price</th><th>24h</th><th>Volume</th></tr>' + coins.map((c) =>
-    `<tr><td>${esc(c.name)} (${esc(c.symbol.toUpperCase())})</td><td>${price(c.current_price)}</td><td>${pct(c.price_change_percentage_24h)}</td><td>${usd(c.total_volume)}</td></tr>`).join('');
+  return '<tr><th>Coin</th><th class="num">Price</th><th class="num">24h</th><th class="num">Volume</th></tr>' + coins.map((c, i) => {
+    const chg = c.price_change_percentage_24h;
+    return `<tr><td><span class="rank">${i + 1}</span><span class="coin-name">${esc(c.name)}</span> <span class="coin-sym">${esc(c.symbol.toUpperCase())}</span></td><td class="num">${price(c.current_price)}</td><td class="num"><span class="pill ${chg >= 0 ? 'up' : 'down'}">${pct(chg)}</span></td><td class="num">${usd(c.total_volume)}</td></tr>`;
+  }).join('');
 }
+
+const INSIGHT_TAGS = {
+  market_context: 'Market context',
+  market_context_resilience: 'Market context',
+  market_context_lagging: 'Market context',
+  biggest_gainer: 'Top mover',
+  biggest_loser: 'Top mover',
+  volume_spike_flat_price: 'Volume spike',
+  sol_vs_ecosystem: 'SOL vs ecosystem',
+  trending_pool: 'On-chain pools',
+  market_breadth: 'Market breadth',
+};
 
 function buildThread(d) {
   const lines = ['🧵 Solana Daily Recap — ' + new Date(d.generated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), ''];
@@ -46,24 +60,35 @@ async function load() {
   if (!res.ok) { $('insightList').innerHTML = '<p>Recap failed to load — please refresh.</p>'; return; }
   const d = await res.json();
   $('generatedAt').textContent = 'Generated ' + new Date(d.generated_at).toLocaleString() + ' · Data by CoinGecko API';
-  $('insightList').innerHTML = d.insights.map((ins) =>
-    `<article><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p></article>`).join('');
+  $('insightList').innerHTML = d.insights.map((ins, i) =>
+    `<article class="insight${i === 0 ? ' featured' : ''}"><span class="tag">${esc(INSIGHT_TAGS[ins.type] || 'Insight')}</span><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p></article>`).join('');
   const g = d.global || {};
-  $('global').innerHTML = `<p>Total market cap: ${usd(g.total_market_cap && g.total_market_cap.usd || 0)} · 24h volume: ${usd(g.total_volume && g.total_volume.usd || 0)} · BTC dominance: ${g.market_cap_percentage && g.market_cap_percentage.btc ? g.market_cap_percentage.btc.toFixed(1) + '%' : '—'}</p>`;
+  const mcapChg = typeof g.market_cap_change_percentage_24h_usd === 'number' ? g.market_cap_change_percentage_24h_usd : null;
+  $('global').innerHTML =
+    `<div class="stat"><p class="label">Total market cap</p><p class="value">${usd(g.total_market_cap && g.total_market_cap.usd || 0)}</p>${mcapChg != null ? `<p class="delta ${mcapChg >= 0 ? 'up-text' : 'down-text'}">${pct(mcapChg)} in 24h</p>` : ''}</div>` +
+    `<div class="stat"><p class="label">24h volume</p><p class="value">${usd(g.total_volume && g.total_volume.usd || 0)}</p></div>` +
+    `<div class="stat"><p class="label">BTC dominance</p><p class="value">${g.market_cap_percentage && g.market_cap_percentage.btc ? g.market_cap_percentage.btc.toFixed(1) + '%' : '—'}</p></div>`;
   const sorted = [...d.markets].sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
   $('gainers').innerHTML = coinRows(sorted.slice(0, 5));
   $('losers').innerHTML = coinRows(sorted.slice(-5).reverse());
   $('trending').innerHTML = (d.trending_solana || []).map((t) =>
-    `<p><strong>${esc(t.name)} (${esc((t.symbol || '').toUpperCase())})</strong> — trending in the Solana ecosystem now</p>`).join('')
-    || '<p>No Solana-ecosystem coin is in the global trending list right now.</p>';
+    `<div class="trend-row"><span class="coin-name">${esc(t.name)}</span> <span class="coin-sym">${esc((t.symbol || '').toUpperCase())}</span><span class="trend-note">— trending in the Solana ecosystem now</span></div>`).join('')
+    || '<p class="empty">No Solana-ecosystem coin is in the global trending list right now.</p>';
   $('pools').innerHTML = (d.pools || []).map((p) => {
     const a = p.attributes || {};
-    return `<p><strong>${esc(a.name || 'Pool')}</strong> — ${a.price_change_percentage && a.price_change_percentage.h24 != null ? pct(a.price_change_percentage.h24) : '—'} · 24h volume ${usd(Number(a.volume_usd && a.volume_usd.h24) || 0)}</p>`;
-  }).join('') || '<p>No Solana pool cleared $1M in 24h volume in the trending list right now.</p>';
+    const chg = a.price_change_percentage ? Number(a.price_change_percentage.h24) : null;
+    return `<div class="pool-row"><span class="coin-name">${esc(a.name || 'Pool')}</span><span class="pool-meta">${chg != null && isFinite(chg) ? `<span class="pill ${chg >= 0 ? 'up' : 'down'}">${pct(chg)}</span>` : '—'} · ${usd(Number(a.volume_usd && a.volume_usd.h24) || 0)} vol</span></div>`;
+  }).join('') || '<p class="empty">No Solana pool cleared $1M in 24h volume in the trending list right now.</p>';
   $('thread').textContent = buildThread(d);
   $('script').textContent = buildScript(d);
-  $('copyThread').onclick = () => navigator.clipboard.writeText($('thread').textContent);
-  $('copyScript').onclick = () => navigator.clipboard.writeText($('script').textContent);
+  const copyFeedback = (btn, text) => async () => {
+    await navigator.clipboard.writeText(text());
+    const old = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  };
+  $('copyThread').onclick = copyFeedback($('copyThread'), () => $('thread').textContent);
+  $('copyScript').onclick = copyFeedback($('copyScript'), () => $('script').textContent);
 }
 
 async function showWallet(address) {
@@ -79,8 +104,9 @@ async function showWallet(address) {
   }
   $('walletStatus').textContent = 'Showing wallet ' + address.slice(0, 6) + '…' + address.slice(-4) + ' — read live from Solana.';
   $('personal').hidden = false;
-  $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p><em>Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints above are read live from Solana.</em></p>' : `<p>Portfolio value: <strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
-    (w.holdings || []).slice(0, 10).map((h) => `<p>${h.unknown ? esc(h.mint.slice(0, 8)) + '… (unmapped mint)' : esc(h.name) + ' (' + esc(h.symbol) + ')'} — ${amt(h.amount)} · ${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}${h.change_24h != null ? ' · ' + pct(h.change_24h) : ''}</p>`).join('');
+  $('personal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('holdings').innerHTML = (w.pricing_requires_paid_key ? '<p class="notice">Holdings are shown without USD prices: wallet pricing uses the paid CoinGecko onchain endpoint, which a free Demo key cannot call. Amounts and mints below are read live from Solana.</p>' : `<p class="portfolio-total">Portfolio value<strong>${usd(w.total_value_usd || 0)}</strong></p>`) +
+    (w.holdings || []).slice(0, 10).map((h) => `<div class="holding-row"><span class="holding-name">${h.unknown ? esc(h.mint.slice(0, 8)) + '…' : esc(h.name)} <span class="coin-sym">${h.unknown ? '(unmapped mint)' : esc(h.symbol)}</span></span><span class="holding-amt">${amt(h.amount)}</span><span class="holding-right"><span class="holding-val">${h.value_usd != null ? usd(h.value_usd) : 'price unknown'}</span>${h.change_24h != null ? ` <span class="${h.change_24h >= 0 ? 'up-text' : 'down-text'}">${pct(h.change_24h)}</span>` : ''}</span></div>`).join('');
 }
 
 $('walletBtn').onclick = async () => {
