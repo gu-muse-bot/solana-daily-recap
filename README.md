@@ -47,6 +47,8 @@ All CoinGecko calls go through the server-side proxy (`api/recap.js`, `api/walle
 | Top gainers / losers | `GET /coins/markets?category=solana-ecosystem&price_change_percentage=24h,7d` |
 | Trending Solana coins | `GET /search/trending`, **filtered to the Solana ecosystem** (see below) |
 | Volume vs 7-day average | `GET /coins/{id}/market_chart?days=7` for the top volume candidates |
+| Coin Insights context (paid keys only) | `GET /insights?coin_id=…` for the day's mover and SOL |
+| 7-day price chart | Reuses the `market_chart` responses above (see the cost note) |
 | Wallet token prices (paid keys only) | `GET /onchain/networks/solana/tokens/multi/{addresses}` |
 | Trending pools | GeckoTerminal `GET /networks/solana/trending_pools` (public, no key) |
 
@@ -59,6 +61,14 @@ Insights are **not written by hand**: `lib/insights.js` is a deterministic rule 
 **Contradiction guard:** when the total market moves hard one way but Solana Ecosystem breadth moves the other, the context and breadth rules merge into one insight ("Solana is holding up while the market sells off") instead of two that argue with each other.
 
 **Cache — results are kept 1–5 minutes, in two layers:** (1) in-memory per endpoint — pools 1 min, markets 2 min, global / trending / 7-day volume 5 min; (2) on Vercel the recap response also carries `Cache-Control: s-maxage` headers, so the edge keeps serving it between serverless cold starts. This keeps the app inside the Analyst plan's 500 RPM and makes repeat visits fast.
+
+**What `market_chart` really costs:** the 7-day volume check fetches one chart per volume candidate, up to **5 calls per 5-minute cache window**. The featured coin's 7-day price chart reuses one of those responses, and costs **1 extra call** only when the day's biggest mover is not among the volume candidates. Coin Insights costs 1 call per featured coin per hour (cached 60 minutes).
+
+**Coin Insights context:** on paid keys, the mover card (and SOL's card) can carry a short quoted context from CoinGecko's own Coin Insights (`/insights`, Analyst plan and above), labelled "Context: CoinGecko Coin Insights". Only items posted within the last 48 hours are shown; older items are dropped. Demo keys cannot call this endpoint, so the block simply never appears in Demo mode.
+
+**Day-over-day snapshots:** once a day (Vercel Cron, 00:15 UTC, plus the first recap visit of a day as a backup) the app stores a small summary of the day in Vercel KV (Upstash Redis). The page then shows a "vs yesterday" line under the market snapshot. Storage writes use `SET NX`, so a day is never overwritten. `/api/snapshot` is protected by `CRON_SECRET` when that env var is set. **Without KV connected, the block is hidden and everything else works as before.**
+
+**In-browser video:** the "Make 60s video" button renders a vertical 60-second video from the day's insights right in the browser (Canvas + MediaRecorder, MP4 where supported, WebM otherwise) and downloads it. No server rendering, no upload. It is silent by design; the 60-second script next to it is the voice-over guide.
 
 ## The three outputs
 
