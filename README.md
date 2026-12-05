@@ -6,6 +6,16 @@ One page, one day of Solana: a daily market recap generated from live data — a
 
 [Data by CoinGecko API](https://docs.coingecko.com)
 
+## Screenshots
+
+The recap page — hero, rule-generated insights and market snapshot:
+
+![Solana Daily Recap — insights](docs/screenshot-recap.png)
+
+Movers, trending pools, and any wallet's day read live from Solana (below: a public exchange hot wallet):
+
+![Solana Daily Recap — tables and wallet](docs/screenshot-wallet.png)
+
 ## Run it locally
 
 Requirements: **Node.js 18 or newer** (20 LTS recommended — the code uses only the built-in `fetch`). There are **no npm dependencies**, so there is no `npm install` step.
