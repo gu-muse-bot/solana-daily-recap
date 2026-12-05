@@ -96,11 +96,23 @@ async function load() {
   }).join('') || '<p class="empty">No Solana pool cleared $1M in 24h volume in the trending list right now.</p>';
   $('thread').textContent = buildThread(d);
   $('script').textContent = buildScript(d);
+  // Copy with feedback in EVERY outcome. Some browsers/webviews block the
+  // async clipboard API outright (owner QA 2026-12-05) — fall back to the
+  // legacy textarea path, and if even that is blocked, say so on the button
+  // instead of failing silently.
   const copyFeedback = (btn, text) => async () => {
-    await navigator.clipboard.writeText(text());
     const old = btn.textContent;
-    btn.textContent = 'Copied ✓';
-    setTimeout(() => { btn.textContent = old; }, 1600);
+    const done = (msg) => { btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 1800); };
+    try { await navigator.clipboard.writeText(text()); done('Copied ✓'); return; } catch { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text();
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(ok ? 'Copied ✓' : 'Copy blocked — long-press the text');
+    } catch { done('Copy blocked — long-press the text'); }
   };
   $('copyThread').onclick = copyFeedback($('copyThread'), () => $('thread').textContent);
   $('copyScript').onclick = copyFeedback($('copyScript'), () => $('script').textContent);
