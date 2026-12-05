@@ -19,11 +19,11 @@ const price = (n) => (n >= 1 ? '$' + Number(n).toLocaleString('en-US', { maximum
 // Token amounts: 563.95 and 940,800 — never 563.953567918.
 const amt = (n) => (n >= 1 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(n));
 
-function coinRows(coins) {
+function coinRows(coins, noteRow) {
   return '<tr><th>Coin</th><th class="num">Price</th><th class="num">24h</th><th class="num">Volume</th></tr>' + coins.map((c, i) => {
     const chg = c.price_change_percentage_24h;
     return `<tr><td><span class="rank">${i + 1}</span><span class="coin-name">${esc(c.name)}</span> <span class="coin-sym">${esc(c.symbol.toUpperCase())}</span></td><td class="num">${price(c.current_price)}</td><td class="num"><span class="pill ${chg >= 0 ? 'up' : 'down'}">${pct(chg)}</span></td><td class="num">${usd(c.total_volume)}</td></tr>`;
-  }).join('');
+  }).join('') + (noteRow || '');
 }
 
 const INSIGHT_TAGS = {
@@ -69,8 +69,23 @@ async function load() {
     `<div class="stat"><p class="label">24h volume</p><p class="value">${usd(g.total_volume && g.total_volume.usd || 0)}</p></div>` +
     `<div class="stat"><p class="label">BTC dominance</p><p class="value">${g.market_cap_percentage && g.market_cap_percentage.btc ? g.market_cap_percentage.btc.toFixed(1) + '%' : '—'}</p></div>`;
   const sorted = [...d.markets].sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
-  $('gainers').innerHTML = coinRows(sorted.slice(0, 5));
-  $('losers').innerHTML = coinRows(sorted.slice(-5).reverse());
+  // Honest tables: "Top gainers" lists only coins that are actually up.
+  // On a crash day that can be 0–4 coins — showing −16% coins as "gainers"
+  // would be a lie the data doesn't support, so the table says so instead.
+  const ups = sorted.filter((c) => c.price_change_percentage_24h > 0);
+  const downs = sorted.filter((c) => c.price_change_percentage_24h < 0);
+  const gainNote = ups.length === 0
+    ? '<tr><td colspan="4" class="empty">No tracked coin is up in 24h — the whole category is red today.</td></tr>'
+    : ups.length < 5 ? `<tr><td colspan="4" class="empty">Only ${ups.length} of ${sorted.length} tracked coins are up today.</td></tr>` : '';
+  const loseNote = downs.length === 0
+    ? '<tr><td colspan="4" class="empty">No tracked coin is down in 24h — the whole category is green today.</td></tr>'
+    : downs.length < 5 ? `<tr><td colspan="4" class="empty">Only ${downs.length} of ${sorted.length} tracked coins are down today.</td></tr>` : '';
+  $('gainers').innerHTML = coinRows(ups.slice(0, 5), gainNote);
+  $('losers').innerHTML = coinRows(downs.slice(-5).reverse(), loseNote);
+  const sol = d.markets.find((c) => c.id === 'solana');
+  if (sol) {
+    $('global').innerHTML += `<div class="stat"><p class="label">SOL price</p><p class="value">${price(sol.current_price)}</p><p class="delta ${sol.price_change_percentage_24h >= 0 ? 'up-text' : 'down-text'}">${pct(sol.price_change_percentage_24h)} in 24h</p></div>`;
+  }
   $('trending').innerHTML = (d.trending_solana || []).map((t) =>
     `<div class="trend-row"><span class="coin-name">${esc(t.name)}</span> <span class="coin-sym">${esc((t.symbol || '').toUpperCase())}</span><span class="trend-note">— trending in the Solana ecosystem now</span></div>`).join('')
     || '<p class="empty">No Solana-ecosystem coin is in the global trending list right now.</p>';
