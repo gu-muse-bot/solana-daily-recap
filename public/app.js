@@ -59,9 +59,36 @@ async function load() {
   const res = await fetch('/api/recap');
   if (!res.ok) { $('insightList').innerHTML = '<p>Recap failed to load — please refresh.</p>'; return; }
   const d = await res.json();
+  window.__recapData = d;
   $('generatedAt').innerHTML = 'Generated ' + esc(new Date(d.generated_at).toLocaleString()) + ' · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a>';
-  $('insightList').innerHTML = d.insights.map((ins, i) =>
-    `<article class="insight${i === 0 ? ' featured' : ''}"><span class="tag">${esc(INSIGHT_TAGS[ins.type] || 'Insight')}</span><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p></article>`).join('');
+  $('insightList').innerHTML = d.insights.map((ins, i) => {
+    // Coin Insights context rides inside the card of the coin it belongs
+    // to (the mover, or SOL). It is quoted and labelled, never blended
+    // into the rule text.
+    const ctx = (d.coin_context || []).find((c) => ins.evidence && c.coin === ins.evidence.coin);
+    return `<article class="insight${i === 0 ? ' featured' : ''}"><span class="tag">${esc(INSIGHT_TAGS[ins.type] || 'Insight')}</span><h3>${esc(ins.title)}</h3><p>${esc(ins.text)}</p>${ctx ? `<div class="ctx"><p class="ctx-label">Context: CoinGecko Coin Insights</p><p class="ctx-title">${esc(ctx.title)}</p><p>${esc(ctx.text)}</p></div>` : ''}</article>`;
+  }).join('');
+  // 7-day mini chart for the featured coin.
+  const ch = d.chart7d;
+  if (ch && ch.closes && ch.closes.length >= 2) {
+    const vals = ch.closes.map((c) => c.close);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const W = 640, H = 110, pad = 8;
+    const pts = vals.map((v, i) => `${(pad + i * (W - 2 * pad) / (vals.length - 1)).toFixed(1)},${(H - pad - ((v - min) / ((max - min) || 1)) * (H - 2 * pad)).toFixed(1)}`).join(' ');
+    const chg7 = vals[0] ? (vals[vals.length - 1] - vals[0]) / vals[0] * 100 : 0;
+    $('chartCard').hidden = false;
+    $('chartCard').innerHTML = `<div class="block-head"><h3>${esc(ch.symbol)}: last 7 days</h3><span class="block-note ${chg7 >= 0 ? 'up-text' : 'down-text'}">${pct(chg7)} over 7 days</span></div><svg viewBox="0 0 ${W} ${H}" class="chart" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${chg7 >= 0 ? '#14F195' : '#ff6b7a'}" stroke-width="2.5"/></svg><p class="chart-range">Low ${price(min)} · High ${price(max)} · Daily closes, CoinGecko</p>`;
+  }
+  // Vs yesterday, only when a snapshot exists (KV configured + a day recorded).
+  const y = d.yesterday;
+  if (y && typeof y.category_avg_24h === 'number') {
+    const solNow = (d.markets || []).find((c) => c.id === 'solana');
+    const parts = [`Yesterday (${esc(y.date)}): category average ${pct(y.category_avg_24h)}, ${y.up_count} of ${y.coin_count} coins up`];
+    if (y.sol_price != null) parts.push(`SOL closed the snapshot at ${price(y.sol_price)}`);
+    if (solNow && y.sol_price) parts.push(`SOL price ${pct((solNow.current_price - y.sol_price) / y.sol_price * 100)} since then`);
+    $('vsYesterday').hidden = false;
+    $('vsYesterday').textContent = parts.join(' · ') + '.';
+  }
   const g = d.global || {};
   const mcapChg = typeof g.market_cap_change_percentage_24h_usd === 'number' ? g.market_cap_change_percentage_24h_usd : null;
   $('global').innerHTML =
