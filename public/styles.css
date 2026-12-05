@@ -74,8 +74,8 @@ h1 { margin: 0; font-size: 44px; line-height: 1.08; letter-spacing: -.01em; }
 .block-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
 .block-note { font-size: 12.5px; color: var(--faint); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-.duo .block { margin-top: 20px; }
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.duo .block { margin-top: 20px; min-width: 0; }
 
 /* ---------- insights ---------- */
 .insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -165,11 +165,18 @@ footer p { margin: 4px 0; }
   .sub { font-size: 16px; }
   .insight-grid { grid-template-columns: 1fr; }
   .insight.featured h3 { font-size: 20px; }
-  .duo { grid-template-columns: 1fr; gap: 0; }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track cannot shrink below its
+     content's min width, so the wide table forced the whole card past the
+     phone screen and .table-scroll had nothing to scroll (owner QA
+     2026-12-05: 347px container vs 416px of table). */
+  .duo { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { padding: 12px; }
   .stat .value { font-size: 19px; }
   .card { padding: 16px; }
+  /* Volume column hidden on phones — Coin / Price / 24h is the story. */
+  table th:nth-child(4), table td:nth-child(4) { display: none; }
+  table { min-width: 0; }
   td, th { padding: 8px 6px; font-size: 13.5px; }
   .pill { min-width: 56px; }
   .portfolio-total strong { font-size: 26px; }
