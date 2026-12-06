@@ -57,7 +57,12 @@ function buildScript(d) {
 
 async function load() {
   const res = await fetch('/api/recap');
-  if (!res.ok) { $('insightList').innerHTML = '<p>Recap failed to load — please refresh.</p>'; return; }
+  if (!res.ok) {
+    let msg = 'Recap failed to load — please refresh.';
+    try { const e = await res.json(); if (e && e.error) msg = e.error; } catch { /* keep the generic message */ }
+    $('insightList').innerHTML = '<p>' + esc(msg) + '</p>';
+    return;
+  }
   const d = await res.json();
   window.__recapData = d;
   $('generatedAt').innerHTML = 'Generated ' + esc(new Date(d.generated_at).toLocaleString()) + ' · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a>';
