@@ -78,7 +78,7 @@ async function volumeVs7d(markets, cfg) {
 
 module.exports = async (req, res) => {
   const cfg = cgConfig();
-  if (!cfg.key) return res.status(500).json({ error: 'COINGECKO_API_KEY is not set on the server' });
+  if (!cfg.key) return res.status(500).json({ error: 'COINGECKO_API_KEY is not set. Copy .env.example to .env and add your key (a free Demo key works).' });
   try {
     // Markets are the core of the recap — if they fail, the recap fails.
     const markets = await cached('markets', TTL.markets, () =>
