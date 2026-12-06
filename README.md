@@ -1,5 +1,5 @@
 **Live app:** https://solana-daily-recap-two.vercel.app
-**Demo video:** https://www.youtube.com/watch?v=GNw09smN150
+**Demo video:** https://www.youtube.com/watch?v=EWSIWHZuMyI
 
 # Solana Daily Recap
 
