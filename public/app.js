@@ -15,7 +15,7 @@ const usd = (n) => {
   if (a >= 1_000) return '$' + Math.round(n).toLocaleString('en-US');
   return '$' + Number(n).toFixed(2);
 };
-const price = (n) => (n >= 1 ? '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '$' + n);
+const price = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n >= 1 ? 2 : n >= 0.01 ? 4 : 6 });
 // Token amounts: 563.95 and 940,800 — never 563.953567918.
 const amt = (n) => (n >= 1 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(n));
 
@@ -84,7 +84,7 @@ async function load() {
   if (y && typeof y.category_avg_24h === 'number') {
     const solNow = (d.markets || []).find((c) => c.id === 'solana');
     const parts = [`Yesterday (${esc(y.date)}): category average ${pct(y.category_avg_24h)}, ${y.up_count} of ${y.coin_count} coins up`];
-    if (y.sol_price != null) parts.push(`SOL closed the snapshot at ${price(y.sol_price)}`);
+    if (y.sol_price != null) parts.push(`SOL was ${price(y.sol_price)} at yesterday's snapshot`);
     if (solNow && y.sol_price) parts.push(`SOL price ${pct((solNow.current_price - y.sol_price) / y.sol_price * 100)} since then`);
     $('vsYesterday').hidden = false;
     $('vsYesterday').textContent = parts.join(' · ') + '.';
