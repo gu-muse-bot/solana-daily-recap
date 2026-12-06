@@ -3,7 +3,7 @@
 
 # Solana Daily Recap
 
-Solana Daily Recap is for creators, traders and community managers who need the day's Solana story without reading fifty charts. It turns one day of live market data into a short written recap, a ready-to-post X thread and a timed 60-second video script. The writing is done by a deterministic rule engine, not an LLM: the same data always produces the same recap, every number in the text can be traced to the tables on the page, and nothing is invented on a slow news day. Built for the **Long Tail hackathon** (Superteam Earn × CoinGecko API), track **Analytics, Data & Media**.
+Solana Daily Recap is for creators, traders and community managers who need the day's Solana story without reading fifty charts. It turns one day of live market data into a short written recap, a ready-to-post X thread and a vertical 60-second video rendered right in the browser. The writing is done by a deterministic rule engine, not an LLM: the same data always produces the same recap, every number in the text can be traced to the tables on the page, and nothing is invented on a slow news day. Built for the **Long Tail hackathon** (Superteam Earn × CoinGecko API), track **Analytics, Data & Media**.
 
 Data provided by [CoinGecko](https://www.coingecko.com) · Powered by [CoinGecko API](https://www.coingecko.com/en/api) · On-chain pool data provided by [GeckoTerminal](https://www.geckoterminal.com)
 
@@ -13,9 +13,13 @@ The recap page — hero, rule-generated insights and market snapshot:
 
 ![Solana Daily Recap — insights](docs/screenshot-recap.png)
 
-Movers, trending pools, and any wallet's day read live from Solana (below: a public exchange hot wallet):
+Any wallet's day, read live from Solana (below: a public exchange hot wallet):
 
-![Solana Daily Recap — tables and wallet](docs/screenshot-wallet.png)
+![Solana Daily Recap — wallet](docs/screenshot-wallet.png)
+
+One frame of the 60-second video the page generates in the browser:
+
+![Solana Daily Recap — generated 60-second video](docs/screenshot-video.png)
 
 ## Run it locally
 
@@ -25,6 +29,8 @@ Requirements: **Node.js 18 or newer** (20 LTS recommended — the code uses only
 cp .env.example .env   # fill in your key (never commit .env)
 node server.js         # http://localhost:3000
 ```
+
+Set `PORT` in `.env` if port 3000 is already in use on your machine.
 
 ### Which CoinGecko key do I need?
 
@@ -74,7 +80,7 @@ Insights are **not written by hand**: `lib/insights.js` is a deterministic rule 
 
 1. **Written recap** — the insight cards on the page, straight from the rule engine.
 2. **X thread** — built in the browser (`buildThread` in `public/app.js`): a dated title line, the top 3 insights as numbered posts, and a closing line with the CoinGecko attribution and the app link. One click copies it ready to post.
-3. **60-second video script** — built the same way (`buildScript`): a 0–8s hook, the top 3 insights as three timed 16-second blocks, and a 56–60s close. Copy-paste ready for recording.
+3. **60-second vertical video** — the "Make 60s video" button renders a 1080×1920 video from the day's insights in the browser (Canvas + MediaRecorder, MP4 where supported) and downloads it; no server rendering, no upload. The timed script beside it (`buildScript`: a 0–8s hook, the top 3 insights as timed blocks, a 56–60s close) is the voice-over guide for that video.
 
 ## How Solana is used
 
