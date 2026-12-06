@@ -48,4 +48,5 @@ const server = http.createServer(async (req, raw) => {
   fs.createReadStream(p).pipe(raw);
 });
 
-server.listen(3000, () => console.log('Solana Daily Recap dev server on http://localhost:3000'));
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`Solana Daily Recap dev server on http://localhost:${PORT}`));
